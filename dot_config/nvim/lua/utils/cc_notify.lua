@@ -237,7 +237,11 @@ local function check_seen()
       focus_timer:stop()
       focus_timer:close()
       focus_timer = nil
-      if terminal_focused() == false then
+      -- Only clear when the compositor positively says this terminal is
+      -- focused. `nil` means hyprctl could not answer (e.g. a session without
+      -- HYPRLAND_INSTANCE_SIGNATURE); clearing then would wipe the badge on
+      -- the background CursorHold timer while the user is elsewhere.
+      if terminal_focused() ~= true then
         return
       end
       seen(api.nvim_get_current_buf())
