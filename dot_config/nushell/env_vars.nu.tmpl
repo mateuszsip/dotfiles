@@ -12,6 +12,20 @@ $env.HOMEBREW_CASK_OPTS = "--appdir=~/Applications"
 {{- end }}
 {{- end }}
 
+{{- if eq .chezmoi.os "linux" }}
+# Remote/logind sessions (rex, ssh) start with a tty environment, so
+# HYPRLAND_INSTANCE_SIGNATURE is unset and hyprctl — which the waybar AI
+# indicator, cc_notify.lua and the Claude/opencode notifier all call — fails.
+# Adopt the compositor's published signature when exactly one live instance
+# exists (same discovery as hypr/scripts/ghostty-font-monitor.sh).
+if ($env.HYPRLAND_INSTANCE_SIGNATURE? | is-empty) and ($env.XDG_RUNTIME_DIR? | is-not-empty) {
+    let hypr_dirs = (glob $"($env.XDG_RUNTIME_DIR)/hypr/*" | where {|p| ($p | path join ".socket.sock" | path exists) })
+    if ($hypr_dirs | length) == 1 {
+        $env.HYPRLAND_INSTANCE_SIGNATURE = ($hypr_dirs | first | path basename)
+    }
+}
+{{- end }}
+
 {{- if .bitwarden_agent }}
 {{- if eq .chezmoi.os "darwin" }}
 $env.SSH_AUTH_SOCK = "/Users/sip/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock"
