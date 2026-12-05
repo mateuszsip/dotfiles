@@ -60,3 +60,11 @@ if (which gh | is-not-empty) {
         $env.GITHUB_PERSONAL_ACCESS_TOKEN = ($gh_token.stdout | str trim)
     }
 }
+
+# UniFi MCP servers (unifi-mcp on the Unraid box) — bearer token read at
+# startup from a local 600-perm file, so no secret is stored in this
+# chezmoi-managed file (same pattern as GITHUB_PERSONAL_ACCESS_TOKEN above).
+let unifi_token = ($nu.home-dir | path join ".config/unifi-mcp/token")
+if ($unifi_token | path exists) {
+    $env.UNIFI_MCP_TOKEN = (open $unifi_token | str trim)
+}
