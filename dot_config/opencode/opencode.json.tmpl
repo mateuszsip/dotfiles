@@ -14,6 +14,22 @@
           "Authorization": "Bearer {env:GITHUB_PERSONAL_ACCESS_TOKEN}"
         }
       },
+      "unifi-network": {
+        "type": "remote",
+        "url": "http://192.168.1.51:3000/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:UNIFI_MCP_TOKEN}"
+        }
+      },
+      "unifi-protect": {
+        "type": "remote",
+        "url": "http://192.168.1.51:3001/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:UNIFI_MCP_TOKEN}"
+        }
+      },
       "ripwire": {
         "type": "local",
         "command": ["{{ .chezmoi.homeDir }}/.local/bin/ripwire", "--mcp"]
