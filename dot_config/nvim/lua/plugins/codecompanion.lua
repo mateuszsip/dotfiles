@@ -11,8 +11,8 @@ local is_work = has_machine and machine.work == true
 -- opencode is installed everywhere, so gate on the flag rather than PATH alone
 local chat_adapter = (not is_work and vim.fn.executable("opencode") == 1) and "opencode" or "claude_code"
 
--- MCP servers (stdio only). Jira/Datadog are remote HTTP servers reached via the
--- mcp-remote bridge (browser OAuth on first start) and only enabled on work machines.
+-- MCP servers (stdio only). Trellis (fronts Jira/Confluence/Datadog) is a remote HTTP
+-- server reached via the mcp-remote bridge (browser OAuth on first start), work machines only.
 local mcp_servers = {
   github = {
     cmd = { "docker", "run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server" },
@@ -21,8 +21,7 @@ local mcp_servers = {
   },
 }
 if is_work then
-  mcp_servers.jira = { cmd = { "npx", "-y", "mcp-remote", "https://mcp.atlassian.com/v2/mcp" } }
-  mcp_servers.datadog = { cmd = { "npx", "-y", "mcp-remote", "https://mcp.datadoghq.com/v1/mcp" } }
+  mcp_servers.trellis = { cmd = { "npx", "-y", "mcp-remote", "https://mcp.cf.zable.ai/mcp" } }
 end
 
 return {
