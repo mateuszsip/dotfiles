@@ -31,4 +31,4 @@ cd ~/.local/share/chezmoi && git add -A && git commit -m "message"
 
 # Datadog
 
-Use the `pup` CLI for Datadog (logs, metrics, APM, events, monitors), not the Datadog MCP plugin. Load the `dd-pup`, `dd-logs` or `dd-apm` skill first. Always pass `--read-only`, and narrow output with `--jq`.
+Use the Trellis MCP (`trellis-uk`) for Datadog (logs, metrics, APM, events, monitors): find the `datadog_uk_*` tools with `portal_codemode_search`, then call them via `portal_codemode_execute`. Most of them require a `telemetry` argument. Fall back to the `pup` CLI (with `--read-only`) only if Trellis is unavailable.
