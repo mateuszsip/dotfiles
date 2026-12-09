@@ -1,0 +1,27 @@
+{{- $work := false }}
+{{- if hasKey . "work_machine" }}{{ $work = .work_machine }}{{ end }}
+{{- if $work -}}
+#!/bin/bash
+# User-scoped Claude Code MCP servers (live in ~/.claude.json, which chezmoi
+# can't manage). Edit the list; chezmoi re-runs on change. Existing entries
+# are left alone, so OAuth sessions survive.
+set -eufo pipefail
+
+servers=(
+  "trellis-uk https://mcp.cf.zable.ai/mcp"
+)
+
+if ! command -v claude &>/dev/null; then
+  echo "claude not installed, skipping MCP servers."
+  exit 0
+fi
+
+for entry in "${servers[@]}"; do
+  read -r name url <<<"$entry"
+  if claude mcp get "$name" &>/dev/null; then
+    echo "MCP server $name already configured."
+  else
+    claude mcp add --scope=user --transport=http "$name" "$url"
+  fi
+done
+{{- end }}
