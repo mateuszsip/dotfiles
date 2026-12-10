@@ -11,3 +11,9 @@ keybindings:
   main:
     'k': next_room
     'l': prev_room
+  # Same physical layout in visual mode (Alt+v): k selects the next message,
+  # l the previous. Overrides the vim-style defaults (j=next, k=prev) and
+  # moves confirm off l — Enter still confirms.
+  visual:
+    'k': select_next
+    'l': select_prev
