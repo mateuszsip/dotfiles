@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Name=Tuimessenger
+Comment=WhatsApp, Telegram, Slack, Instagram, Messenger and Signal in one terminal app
+Exec=xdg-terminal-exec --app-id=TUI.tile -e tuimessenger tui
+Terminal=false
+Type=Application
+Icon=/home/sip/.local/share/applications/icons/Tuimessenger.png
+StartupNotify=true
+Categories=Network;InstantMessaging;
