@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/whyyor/tuimessenger/main/docs/config.schema.json
+
+# tuimessenger reads this file but never rewrites it (except to sync a setting
+# changed via Ctrl+p, keeping comments). Validate with: tuimessenger config
+#
+# Chat navigation on the jkl; physical layout used everywhere else on this
+# machine (k = down/next, l = up/prev; see nvim snacks.lua, hypr bindings.lua).
+# Single-character keys only act when the composer is empty. The home screen's
+# ↑/↓ are fixed keys and stay as fallback.
+keybindings:
+  main:
+    'k': next_room
+    'l': prev_room
