@@ -79,6 +79,12 @@ local keys = {
   { "<leader>fE", false },
   { "<leader>e", false },
   { "<leader>E", false },
+  -- LazyVim maps <leader>S to Snacks.scratch.select (lazyvim/plugins/util.lua);
+  -- sshfs.nvim owns <leader>S as its mount group (see sshfs.lua). Move the
+  -- scratch picker to <leader>z (unused here and in LazyVim core); <leader>.
+  -- still toggles a new scratch buffer.
+  { "<leader>S", false },
+  { "<leader>z", function() Snacks.scratch.select() end, desc = "Select Scratch Buffer" },
   -- Diff hunks via snacks picker (replaces the disabled top-level maps above)
   {
     "<leader>gdd",

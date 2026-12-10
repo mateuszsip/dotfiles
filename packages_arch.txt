@@ -124,6 +124,7 @@ slurp
 snapper
 socat
 sof-firmware
+sshfs
 starship
 sushi
 swaybg
