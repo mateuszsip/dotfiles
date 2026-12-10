@@ -39,6 +39,7 @@ spotifast-bin
 subtui-git
 try
 ttf-ia-writer
+tuimessenger-bin
 typora
 ufw-docker
 vial-appimage
