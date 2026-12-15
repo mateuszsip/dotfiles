@@ -9,7 +9,7 @@
   "margin-right": 10,
   "modules-left": [
     "hyprland/workspaces",
-    "tray",
+    "group/tray-drawer",
     "custom/media#feishin",
     "custom/media#tidal",
     "custom/media#browser",
@@ -19,7 +19,6 @@
     "group/notifications",
   ],
   "modules-right": [
-    "custom/update",
     "group/connectivity",
     "group/audio",
     "group/system",
@@ -80,15 +79,6 @@
       // "9": [],
       // "10": [],
     }
-  },
-  "custom/update": {
-    "format": "{text}",
-    "exec": "sys-update-available",
-    "on-click": "sys-launch float sys-update",
-    "tooltip-format": "Package updates available — click to update",
-    "interval": 21600,
-    // refreshed by /etc/pacman.d/hooks/90-waybar-updates.hook after any transaction
-    "signal": 8
   },
   "group/power": {
     "orientation": "horizontal",
@@ -318,6 +308,22 @@
     "exec": "$HOME/.config/waybar/notification-silencing.sh",
     "signal": 10,
     "return-type": "json"
+  },
+  "group/tray-drawer": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/tray-toggle",
+      "tray"
+    ],
+    "drawer": {
+      "click-to-reveal": true,
+      "transition-duration": 300
+    }
+  },
+  "custom/tray-toggle": {
+    "format": "󰅂",
+    "tooltip-format": "Tray",
+    "interval": 1,  // static handle: with no exec, delayWorker emits once and never polls
   },
   "tray": {
     "icon-size": 12,

@@ -86,12 +86,12 @@ mpris.empty {
 /* Shared pill style */
 #backlight, #custom-weather, #memory, #mpris, #window,
 #tray,
+#tray-drawer,
 #cpu,
 #battery,
 #network,
 #bluetooth,
 #custom-media,
-#custom-update,
 #connectivity,
 #system,
 #power,
@@ -119,7 +119,9 @@ mpris.empty {
 #notifications #custom-notifications,
 #notifications #custom-screenrecording-indicator,
 #audio #pulseaudio,
-#audio #custom-voxtype {
+#audio #custom-voxtype,
+#tray-drawer #tray,
+#tray-drawer #custom-tray-toggle {
   background: none;
   border: none;
   box-shadow: none;
@@ -133,7 +135,8 @@ mpris.empty {
 #system,
 #power,
 #notifications,
-#audio {
+#audio,
+#tray-drawer {
   padding: 0 4px;
 }
 
@@ -145,15 +148,24 @@ mpris.empty {
 #bluetooth:hover,
 #pulseaudio:hover,
 #custom-weather:hover,
-#custom-update:hover,
 #custom-media:hover,
 #custom-ai:hover,
 #custom-notifications:hover,
 #datetime:hover,
 #connectivity:hover,
 #system:hover,
-#power:hover {
+#power:hover,
+#tray-drawer:hover {
   background-color: #CECDC3;
+}
+
+/* Tray drawer: click the 󰅂 handle to show/hide the tray icons */
+#tray-drawer #custom-tray-toggle {
+  color: alpha(@foreground, 0.55);
+}
+
+#tray-drawer.expanded #custom-tray-toggle {
+  color: @foreground;
 }
 
 tooltip {
@@ -169,10 +181,6 @@ tooltip {
 tooltip * {
   border-radius: 8px;
   color: @foreground;
-}
-
-#custom-update {
-  font-size: 12px;
 }
 
 #clock {
