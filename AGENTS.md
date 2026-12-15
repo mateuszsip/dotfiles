@@ -12,13 +12,14 @@ dotfiles. Files here deploy to `$HOME` via `chezmoi apply`.
 | Source | Deploys to | Notes |
 | ------ | ---------- | ----- |
 | `dot_config/<dir>/` | `~/.config/<dir>/` | most app config |
+| `dot_zshenv.tmpl`, `dot_zshrc.tmpl`, `dot_config/zsh/` | `~/.zshenv`, `~/.zshrc`, `~/.config/zsh/` | **zsh (staged nushell replacement)** — `aliases.zsh`, machine-local `local.zsh` (ignored), work `encrypted_private_lendable.zsh.age` |
 | `dot_claude/`, `dot_gemini/` | `~/.claude/`, `~/.gemini/` | agent CLIs |
 | `dot_local/bin/`, `dot_local/share/` | `~/.local/bin/`, `~/.local/share/` | user binaries/data |
 | `dot_ssh/` | `~/.ssh/` | |
 | `dot_docker/` | `~/.docker/` | via `modify_` script, not overwrite |
 | `dot_pi/` | `~/.pi/` | |
 | `dot_<file>` | `~/.<file>` | e.g. `dot_aerospace.toml` |
-| `nu_scripts/` | `~/nu_scripts/` | **intentionally deployed** — but trimmed to exactly the files sourced by nushell (`aliases.nu`, `completions.nu`); do not re-vendor the whole upstream tree |
+| `nu_scripts/` | `~/nu_scripts/` | **legacy — nushell is being retired in favour of zsh** (staged: zsh is deployed and tested, login shell not yet flipped); trimmed to exactly the files sourced by nushell; delete with the nushell config at the flip |
 | `run_*.sh[.tmpl]` | nowhere | executed by `chezmoi apply`, not deployed |
 | `packages_*.txt` | nowhere | data read by the install script via `include` (see below) |
 | `docs/` | nowhere | local scratch, gitignored |
@@ -59,7 +60,7 @@ Built-ins: `.chezmoi.os` (`linux`/`darwin`), `.chezmoi.arch`,
 | --- | ------- |
 | `email` | static (`mateusz.sip@gmail.com`) |
 | `bitwarden_agent` | `promptBool`, default false |
-| `work_machine` | `promptBool`, default false — gates `nushell/lendable.nu`, `nvim/lua/db/lendable` |
+| `work_machine` | `promptBool`, default false — gates `nushell/lendable.nu`, `zsh/lendable.zsh`, `nvim/lua/db/lendable` |
 | `git_gpgsign` | `promptBool`, default true |
 | `homebrew_user_appdir` | prompted on macOS only, `false` elsewhere |
 

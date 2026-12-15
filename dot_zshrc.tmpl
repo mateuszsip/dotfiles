@@ -1,0 +1,79 @@
+# ~/.zshrc — interactive zsh config, ported from nushell's config.nu.
+# Environment shared with non-interactive zsh (PATH, tokens, hyprland
+# signature) lives in ~/.zshenv, which every zsh sources.
+
+# GitHub MCP servers (claude-code github plugin, opencode) read this var.
+# nvim and MCP servers inherit it from the interactive shell they are
+# launched from, so interactive-only export is enough — and it avoids paying
+# `gh auth token` on every scripted `zsh -c` (nu paid it on every startup).
+if (( $+commands[gh] )); then
+    _gh_token="$(command gh auth token 2>/dev/null)"
+    [[ -n "$_gh_token" ]] && export GITHUB_PERSONAL_ACCESS_TOKEN="$_gh_token"
+    unset _gh_token
+fi
+
+# --- options ----------------------------------------------------------------
+setopt AUTO_CD               # bare directory name cds into it
+setopt INTERACTIVE_COMMENTS  # allow # comments on the command line
+setopt EXTENDED_HISTORY
+setopt HIST_IGNORE_ALL_DUPS
+setopt SHARE_HISTORY
+HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"  # atuin is the real history
+[[ -d "${HISTFILE:h}" ]] || command mkdir -p "${HISTFILE:h}"
+HISTSIZE=50000
+SAVEHIST=50000
+bindkey -e                   # emacs keymap (atuin owns Up once initialised)
+
+# --- aliases (git/bat/eza/chezmoi sets + n/files/ll) -------------------------
+source "$HOME/.config/zsh/aliases.zsh"
+{{ if and (hasKey . "work_machine") .work_machine -}}
+# --- work-only environment (age-encrypted, gated on work_machine) -----------
+[[ -f "$HOME/.config/zsh/lendable.zsh" ]] && source "$HOME/.config/zsh/lendable.zsh"
+
+{{- end }}
+# --- machine-local overrides (chezmoi-ignored, like nushell's env.nu) ---------
+[[ -f "$HOME/.config/zsh/local.zsh" ]] && source "$HOME/.config/zsh/local.zsh"
+
+# --- completions ------------------------------------------------------------
+# Tool-generated completions are cached once; regenerate by deleting
+# ~/.cache/zsh/completions. Everything else comes from zsh-completions
+# (/usr/share/zsh/site-functions, already on the default fpath).
+_zsh_comps="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/completions"
+[[ -d "$_zsh_comps" ]] || command mkdir -p "$_zsh_comps"
+(( $+commands[gh] )) && [[ ! -f "$_zsh_comps/_gh" ]] && command gh completion -s zsh >! "$_zsh_comps/_gh"
+(( $+commands[chezmoi] )) && [[ ! -f "$_zsh_comps/_chezmoi" ]] && command chezmoi completion zsh >! "$_zsh_comps/_chezmoi"
+(( $+commands[bw] )) && [[ ! -f "$_zsh_comps/_bw" ]] && command bw completion --shell zsh >! "$_zsh_comps/_bw" 2>/dev/null
+fpath=("$_zsh_comps" $fpath)
+autoload -Uz compinit && compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump"
+unset _zsh_comps
+
+# aws: no native _aws anywhere — bridge the C completer AWS ships
+if (( $+commands[aws_completer] )) && (( ! $+functions[_aws] )); then
+    autoload -Uz bashcompinit && bashcompinit
+    complete -C aws_completer aws
+fi
+
+# --- plugins ----------------------------------------------------------------
+_zsh_source_first() {
+    local _p
+    for _p in "$@"; do
+        [[ -f "$_p" ]] && { source "$_p"; return 0; }
+    done
+    return 1
+}
+_zsh_source_first \
+    /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh \
+    /opt/homebrew/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+    /usr/local/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+
+# --- prompt / navigation / history ------------------------------------------
+eval "$(starship init zsh)"
+eval "$(zoxide init zsh)"   # z, zi
+eval "$(atuin init zsh)"    # Up-arrow search; history carries over from nushell
+
+# zsh-syntax-highlighting must be sourced last
+_zsh_source_first \
+    /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+    /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh \
+    /usr/local/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+unset -f _zsh_source_first

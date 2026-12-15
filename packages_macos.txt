@@ -51,3 +51,6 @@ wget
 yazi
 yq
 zoxide
+zsh-autosuggestions
+zsh-completions
+zsh-syntax-highlighting

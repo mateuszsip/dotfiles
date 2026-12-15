@@ -1,0 +1,63 @@
+# ~/.zshenv — environment for every zsh invocation (interactive, scripts,
+# nvim :terminal). Keep it silent and fast; interactive extras live in
+# ~/.zshrc. Ported from nushell's env_vars.nu.
+
+typeset -U path PATH  # dedupe PATH as it grows
+
+export PAGER="bat"
+
+{{ if eq .chezmoi.os "darwin" -}}
+path=(/opt/homebrew/bin $path)
+{{ if .work_machine -}}
+# mysql 9+ dropped mysql_native_password; the 8.4 client still ships it
+path=(/opt/homebrew/opt/mysql-client@8.4/bin $path)
+{{- end }}
+export LANG="en_GB.UTF-8"
+{{ if .homebrew_user_appdir -}}
+export HOMEBREW_CASK_OPTS="--appdir=~/Applications"
+{{- end }}
+{{ end -}}
+
+{{ if eq .chezmoi.os "linux" -}}
+# Remote/logind sessions (rex, ssh) start with a tty environment, so
+# HYPRLAND_INSTANCE_SIGNATURE is unset and hyprctl — which the waybar AI
+# indicator, cc_notify.lua and the Claude/opencode notifier all call — fails.
+# Adopt the compositor's published signature when exactly one live instance
+# exists (same discovery as hypr/scripts/ghostty-font-monitor.sh).
+if [[ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" && -n "${XDG_RUNTIME_DIR:-}" ]]; then
+    _hypr_sigs=()
+    for _d in "$XDG_RUNTIME_DIR"/hypr/*(/N); do
+        [[ -S "$_d/.socket.sock" ]] && _hypr_sigs+=("${_d:t}")
+    done
+    (( ${#_hypr_sigs} == 1 )) && export HYPRLAND_INSTANCE_SIGNATURE="$_hypr_sigs[1]"
+    unset _d _hypr_sigs
+fi
+{{- end }}
+{{ if .bitwarden_agent -}}
+{{ if eq .chezmoi.os "darwin" -}}
+export SSH_AUTH_SOCK="/Users/sip/Library/Containers/com.bitwarden.desktop/Data/.bitwarden-ssh-agent.sock"
+{{- else }}
+# Bitwarden desktop app's SSH agent (chezmoi gates this on bitwarden_agent).
+export SSH_AUTH_SOCK="$HOME/.bitwarden-ssh-agent.sock"
+{{- end }}
+{{- end }}
+
+# Extra PATH entries. (Nushell never expanded the literal '~/…' strings it
+# appended here, so two of these were inert in nu — $HOME makes them real.)
+path=("$HOME/.local/bin" /usr/local/bin "$HOME/.antigravity/bin" $path)
+
+# mise-managed runtimes (node + npm/npx). Shims resolve the version from the
+# nearest mise config at call time, so no shell hook is needed (same as the
+# old `mise activate bash` in ~/.bashrc). Tools come from ~/.config/mise/config.toml.
+# Prepended last so shims keep the highest priority, as in nushell.
+if (( $+commands[mise] )); then
+    _mise_data="${MISE_DATA_DIR:-$HOME/.local/share/mise}"
+    [[ "$(command uname)" == Darwin ]] && _mise_data="${MISE_DATA_DIR:-$HOME/Library/Application Support/mise}"
+    path=("$_mise_data/shims" $path)
+    unset _mise_data
+fi
+
+# UniFi MCP servers (unifi-mcp on the Unraid box) — bearer token read from a
+# local 600-perm file, so no secret is stored in this chezmoi-managed file
+# (same pattern as GITHUB_PERSONAL_ACCESS_TOKEN in ~/.zshrc).
+[[ -r "$HOME/.config/unifi-mcp/token" ]] && export UNIFI_MCP_TOKEN="$(<"$HOME/.config/unifi-mcp/token")"
