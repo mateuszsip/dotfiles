@@ -44,6 +44,8 @@ hl.window_rule({ match = { class = "chrome-web.whatsapp.com__-Profile_1" }, work
 hl.window_rule({ match = { class = "org.sip.tuimessenger" }, workspace = "4 silent" })
 hl.window_rule({ match = { class = "feishin" }, workspace = "9 silent" })
 hl.window_rule({ match = { class = "spotifast" }, workspace = "9 silent" })
+-- Hyperbox email client (app-id email.hyperbox.Hyperbox)
+hl.window_rule({ match = { class = "email.hyperbox.Hyperbox" }, workspace = "3 silent" })
 hl.window_rule({ match = { class = "Bitwarden" }, workspace = "10 silent" })
 hl.window_rule({ match = { class = "Bitwarden" }, float = false })
 

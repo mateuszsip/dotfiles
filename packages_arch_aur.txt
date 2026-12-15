@@ -18,6 +18,7 @@ feishin-bin
 firefox-tridactyl-native
 gcalcli
 hyprland-preview-share-picker-git
+hyperbox-bin
 lazyactions-bin
 lazyjournal-bin
 lazymake-bin
