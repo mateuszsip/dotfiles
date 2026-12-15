@@ -30,7 +30,6 @@ maccy
 mermaid-cli
 mise
 neovim
-nushell
 opencode
 phpantom-lsp
 php@8.5

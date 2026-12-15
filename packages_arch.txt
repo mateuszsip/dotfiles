@@ -89,7 +89,6 @@ noto-fonts
 noto-fonts-cjk
 noto-fonts-emoji
 nss-mdns
-nushell
 nvidia-utils
 opencode
 p11-kit

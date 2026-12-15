@@ -1,4 +1,4 @@
-# ~/.bashrc — fallback shell (login shell is nushell)
+# ~/.bashrc — fallback shell (login shell is zsh)
 
 # If not running interactively, don't do anything (leave this at the top of this file)
 [[ $- != *i* ]] && return

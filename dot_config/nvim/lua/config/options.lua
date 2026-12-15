@@ -4,13 +4,6 @@
 vim.opt.relativenumber = true
 vim.g.trouble_lualine = false -- managed manually in lualine.lua with a cleaner format
 vim.g.lazyvim_php_lsp = "phpantom_lsp"
--- Use nushell for :terminal; keep POSIX shell for plugin commands
-if vim.fn.executable("nu") == 1 then
-  vim.opt.shell = "nu"
-  vim.opt.shellcmdflag = "-c"
-  vim.opt.shellquote = ""
-  vim.opt.shellxquote = ""
-end
 
 -- Rex panes (rexia): no clipboard tool exists there — the rex server strips
 -- WAYLAND_DISPLAY, so wl-copy never runs — and LazyVim's clipboard=unnamedplus

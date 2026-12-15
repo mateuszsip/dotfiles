@@ -16,7 +16,7 @@ local mcp_servers = {
   github = {
     cmd = { "docker", "run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server" },
     -- no `env` here: ACP adapters receive it raw (the `cmd:` prefix isn't resolved), so the
-    -- token is inherited from the shell instead (nushell exports it from `gh auth token`)
+    -- token is inherited from the shell instead (zsh exports it from `gh auth token`)
   },
 }
 
