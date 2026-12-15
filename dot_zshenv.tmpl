@@ -4,6 +4,13 @@
 
 typeset -U path PATH  # dedupe PATH as it grows
 
+# Normalise SHELL for child tools (nvim :terminal, tmux, …). Sessions
+# started before the nushell→zsh chsh still carry SHELL=/usr/bin/nu, which
+# is no longer installed; any zsh resets it to the real binary.
+if (( $+commands[zsh] )) && [[ "$SHELL" != "$commands[zsh]" ]]; then
+    export SHELL="$commands[zsh]"
+fi
+
 export PAGER="bat"
 
 {{ if eq .chezmoi.os "darwin" -}}
