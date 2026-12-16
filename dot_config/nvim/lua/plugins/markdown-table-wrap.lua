@@ -2,6 +2,34 @@ return {
   {
     "ice345/markdown-table-wrap.nvim",
     ft = "markdown",
+    -- TEMP: Neovim 0.13 removed BufModifiedSet (use OptionSet "modified"),
+    -- but the plugin still registers it and errors on load. Translate it
+    -- until upstream fixes it. OptionSet's args.buf is 0; the changed buffer
+    -- is current while the autocmd runs, so pass that instead.
+    init = function()
+      if vim.fn.exists("##BufModifiedSet") == 1 then
+        return
+      end
+      local create = vim.api.nvim_create_autocmd
+      vim.api.nvim_create_autocmd = function(event, opts)
+        local events = type(event) == "table" and event or { event }
+        if not vim.tbl_contains(events, "BufModifiedSet") or opts.buffer or opts.pattern then
+          return create(event, opts)
+        end
+        local cb = opts.callback
+        local id = create("OptionSet", vim.tbl_extend("force", opts, {
+          pattern = "modified",
+          callback = type(cb) == "function" and function(args)
+            args.buf = vim.api.nvim_get_current_buf()
+            return cb(args)
+          end or nil,
+        }))
+        local rest = vim.tbl_filter(function(e)
+          return e ~= "BufModifiedSet"
+        end, events)
+        return #rest > 0 and create(rest, opts) or id
+      end
+    end,
     keys = {
       -- Cell navigation. Also registered for the float's own buffer
       -- (filetype markdown-table-wrap), otherwise the keys would be dead
