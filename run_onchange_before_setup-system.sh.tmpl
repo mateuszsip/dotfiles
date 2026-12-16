@@ -10,13 +10,12 @@ set -euo pipefail
 HOME_DIR="{{ .chezmoi.homeDir }}"
 UDEV=/etc/udev/rules.d
 
-# 1. Power profile and Wi-Fi power save on power-supply changes. omarchy's
-#    rules called ~/.local/share/omarchy/bin/omarchy-*; these call the sys-*
-#    replacements, so they keep working after that tree is gone.
-printf '%s\n' \
-  "SUBSYSTEM==\"power_supply\", ATTR{type}==\"Mains\", RUN+=\"/usr/bin/systemd-run --no-block --collect --unit=sys-power-profile --property=After=power-profiles-daemon.service $HOME_DIR/.local/bin/sys-power-profile\"" \
-  "SUBSYSTEM==\"power_supply\", ATTR{type}==\"USB\", RUN+=\"/usr/bin/systemd-run --no-block --collect --unit=sys-power-profile --property=After=power-profiles-daemon.service $HOME_DIR/.local/bin/sys-power-profile\"" \
-  | sudo tee "$UDEV/99-power-profile.rules" >/dev/null
+# 1. Wi-Fi power save on power-supply changes. omarchy's rules called
+#    ~/.local/share/omarchy/bin/omarchy-*; these call the sys-* replacements,
+#    so they keep working after that tree is gone. The power profile used to
+#    auto-switch here too, but that reset any manual choice on every
+#    suspend/resume uevent — manual wins now, so that rule is gone for good.
+sudo rm -f "$UDEV/99-power-profile.rules"
 
 printf '%s\n' \
   "SUBSYSTEM==\"power_supply\", ATTR{type}==\"Mains\", ATTR{online}==\"0\", RUN+=\"/usr/bin/systemd-run --no-block --collect --unit=sys-wifi-powersave-on $HOME_DIR/.local/bin/sys-wifi-powersave on\"" \

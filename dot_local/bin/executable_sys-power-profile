@@ -7,7 +7,9 @@
 # any Mains/USB device reporting online=1 counts as AC. This handles USB-C-only
 # laptops where the legacy AC device never fires a udev event.
 #
-# Called from /etc/udev/rules.d/99-power-profile.rules on power-supply changes.
+# No longer wired to a udev rule: the power profile only changes when you set
+# it (sys-menu powerprofile), so a manual choice survives suspend/resume. This
+# stays as a manual helper for "match the current power supply".
 
 powerprofilesctl list >/dev/null 2>&1 || exit 0
 
