@@ -35,11 +35,62 @@ return {
       "<leader>oT",
       function()
         local ws = Obsidian.workspace
-        if ws then
-          vim.cmd("e " .. tostring(ws.path) .. "/_todo.md")
-        else
+        if not ws then
           vim.notify("No active Obsidian workspace", vim.log.levels.WARN)
+          return
         end
+        local path = tostring(ws.path) .. "/_todo.md"
+
+        -- :e through the API cannot raise the interactive swap-file
+        -- dialog: E325 arrives as a hard Lua error with a traceback.
+        -- Catch it and offer the dialog's choices instead.
+        local ok, err = pcall(vim.cmd, "edit " .. path)
+        if ok then
+          return
+        end
+        if not tostring(err):find("E325", 1, true) then
+          error(err) -- not a swap conflict: keep the hard-fail behavior
+        end
+
+        -- &directory ends in "//", so swap names are the full path
+        -- with "/" encoded as "%" and a literal "%" doubled.
+        local function swap_files()
+          local dir = vim.o.directory
+          if dir:sub(-2) ~= "//" then
+            return {}
+          end
+          local encoded = (path:gsub("%%", "%%%%"):gsub("/", "%%"))
+          return vim.fn.glob(vim.fn.expand(dir) .. encoded .. ".sw?", false, true)
+        end
+
+        -- shortmess+=A skips the ATTENTION message, which makes the
+        -- edit proceed instead of failing through the API again.
+        local function edit_without_prompt(cmd)
+          local saved = vim.o.shortmess
+          vim.cmd("set shortmess+=A")
+          pcall(vim.cmd, cmd .. " " .. path)
+          vim.cmd("set shortmess=" .. saved)
+        end
+
+        vim.ui.select({
+          "Delete swap file(s) and edit",
+          "Edit anyway",
+          "Open read-only",
+          "Quit",
+        }, {
+          prompt = "Swap file exists for " .. path .. ":",
+        }, function(_, idx)
+          if idx == 1 then
+            for _, swp in ipairs(swap_files()) do
+              vim.fn.delete(swp)
+            end
+            edit_without_prompt("edit")
+          elseif idx == 2 then
+            edit_without_prompt("edit")
+          elseif idx == 3 then
+            edit_without_prompt("view")
+          end
+        end)
       end,
       desc = "Obsidian: Todo",
     },
