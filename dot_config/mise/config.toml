@@ -19,3 +19,7 @@ node = "26.1.0"
 # Absorbed from the retired packages_npm.txt workflow (versions as pinned there).
 "npm:@agentclientprotocol/claude-agent-acp" = { version = "0.110.0" }
 "npm:@marp-team/marp-cli" = { version = "4.5.1" }
+# markitdown: CodeCompanion's default /fetch + fetch_webpage adapter shells out
+# to the `markitdown` CLI (URL -> markdown). pipx backend installs via uv;
+# pin python since uv otherwise picks macOS system 3.9 (markitdown needs >=3.10).
+"pipx:markitdown" = { version = "0.1.10", uvx_args = "--python 3.13" }
