@@ -14,19 +14,20 @@
 --   ctrl+shift+p      command palette (searches all actions)
 --
 -- Overrides: these sit above rexia's defaults, so they win. Letters carry
--- three levels — k/j are down (next), l/; are up (previous) — and the
--- arrows stay as a second way to cycle sessions and hosts:
+-- three levels — k/j are down (next), l/; are up (previous): tabs on k/l,
+-- sessions on j/;, hosts on j/; again with shift held (Linux only, see
+-- below). The arrows stay as a second way to cycle sessions and hosts:
 --   ctrl+alt+k / l          next / previous tab
---   ctrl+alt+shift+k / l    next / previous session
+--   ctrl+alt+j / ;          next / previous session
 --   ctrl+alt+shift+j / ;    next / previous host (Linux only, see below)
 --   ctrl+alt+down / up      next / previous session
 --   ctrl+alt+shift+down / up  next / previous host (Linux only, see below)
--- Costs: ctrl+alt+arrows and k/l leave pane focus (vertical splits stay
--- reachable with ctrl+shift+space and the mouse).
+-- Costs: ctrl+alt+arrows and the letter bindings leave pane focus
+-- (vertical splits stay reachable with ctrl+shift+space and the mouse).
 rex.bind("ctrl+alt+k", "client.tab.next")
 rex.bind("ctrl+alt+l", "client.tab.previous")
-rex.bind("ctrl+alt+shift+k", "session.next")
-rex.bind("ctrl+alt+shift+l", "session.previous")
+rex.bind("ctrl+alt+j", "session.next")
+rex.bind("ctrl+alt+;", "session.previous")
 rex.bind("ctrl+alt+down", "session.next")
 rex.bind("ctrl+alt+up", "session.previous")
 {{- if eq .chezmoi.os "linux" }}
