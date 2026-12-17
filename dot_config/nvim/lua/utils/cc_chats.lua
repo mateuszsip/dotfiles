@@ -165,22 +165,34 @@ local function restore_one(entry, window_opts)
 
   local tries = 0
   local timer = vim.uv.new_timer()
+  -- schedule_wrap can queue several ticks while the loop is busy; only the
+  -- first one past the finish line may stop/close the handle.
+  local function stop_timer()
+    if timer:is_closing() then
+      return false
+    end
+    timer:stop()
+    timer:close()
+    return true
+  end
   timer:start(
     200,
     200,
     vim.schedule_wrap(function()
+      if timer:is_closing() then
+        return
+      end
       tries = tries + 1
       local conn = chat.acp_connection
       if not (conn and conn.session_id) then
-        if tries > 100 then
-          timer:stop()
-          timer:close()
+        if tries > 100 and stop_timer() then
           vim.notify("CodeCompanion: timed out connecting " .. entry.adapter, vim.log.levels.WARN)
         end
         return
       end
-      timer:stop()
-      timer:close()
+      if not stop_timer() then
+        return
+      end
 
       -- Run inside a coroutine (as codecompanion's create_acp_connection does) so
       -- send_rpc_request yields instead of taking its blocking vim.wait path.
