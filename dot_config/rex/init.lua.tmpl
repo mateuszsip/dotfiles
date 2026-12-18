@@ -35,6 +35,10 @@ rex.bind("ctrl+alt+up", "session.previous")
 -- action stays in the ctrl+shift+p palette. session.close is upstream (not a
 -- fork patch), so no Linux gate is needed, unlike the host bindings below.
 rex.bind("ctrl+alt+shift+w", "session.close")
+-- New Session on the matching chord: close is ctrl+alt+shift+w, new is the
+-- same with T — i.e. new tab (ctrl+shift+t) + alt. session.new is upstream
+-- too (present in the macOS app), so no Linux gate here either.
+rex.bind("ctrl+alt+shift+t", "session.new")
 {{- if eq .chezmoi.os "linux" }}
 -- client.host.next/previous exist only in rexia (fork patch 0002); the macOS
 -- Rex app reports bindings to them as unknown actions.
