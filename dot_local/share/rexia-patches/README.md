@@ -1,7 +1,11 @@
 # rexia local tweaks
 
 The checkout at `~/src/rexia` is a fork: **https://github.com/mateuszsip/rexia**,
-branch `local-tweaks`, six commits ahead of `hackrdotsh/rexia` (`upstream`).
+branch `local-tweaks`, four commits ahead of `hackrdotsh/rexia` (`upstream`).
+Rebased onto upstream/main of 2026-12-18 (v0.7.1 — includes PR #6,
+`com.superlogical.terminal.set_theme`, which pushes the client's theme to the
+rex server so programs see the right colors; a rex server update silently
+reverts panes to the server's built-in palette without it).
 
 A fresh Linux machine sets itself up: `run_once_after_install-rexia.sh.tmpl`
 clones the fork, installs the pinned Zig 0.17.1 and builds the binary on
@@ -19,26 +23,32 @@ copy — the fork is canonical). Regenerate after adding a tweak:
     cd ~/src/rexia && PATH="$HOME/.local/opt/zig-0.17.1:$PATH" cargo build --release --locked
 
 Zig 0.17 lives at `~/.local/opt/zig-0.17.1` (no system package; the flake's
-pin matches it).
+pin matches it). Since v0.7 the renderer is gpui-pre-wgpu; upstream's nix
+runtime libraries list vulkan-loader, but the client runs fine on this
+machine's plain mesa setup without it.
 
-## The four tweaks
+## The three tweaks
 
-1. **tabs** — the active tab fills with a raised neutral surface (a Neovim
-   buffer-chip look) instead of the accent color.
-2. **actions** — `client.host.next` / `client.host.previous` cycle hosts;
+1. **actions** — `client.host.next` / `client.host.previous` cycle hosts;
    bound in `~/.config/rex/init.lua` to ctrl+alt+shift+j/; (and arrows).
-3. **sidebar** — activity marks hug the row's right edge; the hover +/×
-   buttons overlay the row absolutely and reveal by visibility only (a
-   display toggle panics GPUI between its layout and paint passes —
-   "must call prepaint before paint", fixed after it crashed on hover).
-4. **clipboard** — programs copy through the terminal (OSC 52): nvim yanks
-   this way in every pane, since the rex server strips `WAYLAND_DISPLAY`
-   so wl-copy never runs. The stream task already collected each write
-   into `PaneModel.clipboard`, but nothing read it — `Workspace::sync`
-   now puts it on the system clipboard. It also answers OSC 52 read
-   queries (the VT reports no event for them, so the stream watches raw
-   output) with the system clipboard through
-   `com.superlogical.terminal.write`, so `p` inside nvim pastes from it,
-   the way wl-paste does in ghostty. As in Kitty and WezTerm, any program
-   in a streamed pane can read the clipboard this way; ghostty gates the
-   same thing behind clipboard-read.
+2. **sidebar** — activity marks hug the row's right edge: the session-row
+   hover +/× and the selected tab's close button overlay the row absolutely
+   and reveal by visibility only (a display toggle panics GPUI between its
+   layout and paint passes — "must call prepaint before paint", fixed after
+   it crashed on hover). Upstream split the sidebar out of `workspace/mod.rs`
+   into `sidebar_tree.rs`; the tweaks now live there.
+3. **clipboard** — programs read the clipboard through the terminal (OSC 52
+   read queries, `ESC ] 52 ; c ; ?`), which the VT parses but never reports:
+   the client scans raw pane output for the query, split chunks included, and
+   answers with the system clipboard through `com.superlogical.terminal.write`,
+   so `p` inside nvim pastes from it the way wl-paste does in ghostty. As in
+   Kitty and WezTerm, any program in a streamed pane can read the clipboard
+   this way; ghostty gates the same thing behind clipboard-read. (OSC 52
+   *writes* go through upstream's own support now — no local patch needed.)
+
+Two older tweaks were dropped in the 0.7.x rebase, both absorbed upstream:
+the active-tab fill (upstream now fills active tabs with a neutral overlay
+rather than the accent — the tweak's exact intent) and OSC 52 writes
+(upstream collects them into `PaneModel.clipboard` and `sync_clipboard`
+writes them focus-gated — better than the local patch, which wrote even
+from unfocused panes).

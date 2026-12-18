@@ -1,7 +1,7 @@
-From 06e7a573413974898af5956d2111ad6c37fb7563 Mon Sep 17 00:00:00 2001
+From 5c4f69fd210f4d6c241b3fdb75d606e173280cdb Mon Sep 17 00:00:00 2001
 From: Mateusz Sip <mateusz.sip@gmail.com>
 Date: Wed, 18 Nov 2026 01:20:13 +0100
-Subject: [PATCH 4/5] sidebar: hover actions overlay the row instead of
+Subject: [PATCH 3/4] sidebar: hover actions overlay the row instead of
  toggling display
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
@@ -14,14 +14,14 @@ with RUST_BACKTRACE=full). Overlay the row's right edge absolutely and
 reveal by visibility only, as upstream's original code did — the activity
 marks keep the right edge the previous commit gave them.
 ---
- src/ui/workspace/mod.rs | 40 ++++++++++++++++++++++++++++++----------
+ src/ui/workspace/sidebar_tree.rs | 40 ++++++++++++++++++++++++--------
  1 file changed, 30 insertions(+), 10 deletions(-)
 
-diff --git a/src/ui/workspace/mod.rs b/src/ui/workspace/mod.rs
-index 5842bb4..8a8b3b1 100644
---- a/src/ui/workspace/mod.rs
-+++ b/src/ui/workspace/mod.rs
-@@ -1468,6 +1468,7 @@ impl Workspace {
+diff --git a/src/ui/workspace/sidebar_tree.rs b/src/ui/workspace/sidebar_tree.rs
+index 3161539..bdf989e 100644
+--- a/src/ui/workspace/sidebar_tree.rs
++++ b/src/ui/workspace/sidebar_tree.rs
+@@ -272,6 +272,7 @@ impl Workspace {
                                  "session-{index}-{}",
                                  session.session_id
                              )))
@@ -29,7 +29,7 @@ index 5842bb4..8a8b3b1 100644
                              .flex()
                              .items_center()
                              .gap(px(4.))
-@@ -1501,13 +1502,22 @@ impl Workspace {
+@@ -349,13 +350,22 @@ impl Workspace {
                                  }),
                              )
                              // Row actions, shown while the pointer is on the row.
@@ -57,41 +57,40 @@ index 5842bb4..8a8b3b1 100644
                                      .child(
                                          small_icon_button(
                                              SharedString::from(format!(
-@@ -1611,6 +1621,7 @@ impl Workspace {
-                                 .id(SharedString::from(format!("side-tab-{window_id}")))
-                                 .group("side-tab")
-                                 .top(offset)
-+                                .relative()
-                                 .flex()
-                                 .items_center()
-                                 .gap(px(8.))
-@@ -1681,12 +1692,21 @@ impl Workspace {
-                                 .when(selected, |d| {
-                                     d.child(
-                                         div()
--                                            // hidden, not invisible: the close button
--                                            // reserves no space, so the selected tab's
--                                            // activity mark lines up with the others.
--                                            .hidden()
-+                                            // Overlay, not display toggle: hidden/flex
-+                                            // flips panic GPUI between its passes when
-+                                            // group-hover fires, so like the session
-+                                            // rows this is always laid out, absolute,
-+                                            // and revealed by visibility only. The
-+                                            // selected tab's activity mark keeps its
-+                                            // right edge; the button covers it while
-+                                            // hovered.
-+                                            .absolute()
-+                                            .top(px(4.))
-+                                            .right(px(2.))
-+                                            .bg(host_surface.blend(active_fill))
-+                                            .invisible()
-                                             .when(hover, |d| {
--                                                d.group_hover("side-tab", |d| d.flex())
-+                                                d.group_hover("side-tab", |d| d.visible())
-                                             })
-                                             .child(
-                                                 small_icon_button(
+@@ -568,6 +578,7 @@ impl Workspace {
+                 div()
+                     .id(SharedString::from(format!("side-tab-{window_id}")))
+                     .group("side-tab")
++                    .relative()
+                     // Tabs in a row are all one width, as tab strips' are.
+                     .when(horizontal, |d| d.left(offset).flex_none().w(px(TAB_WIDTH)))
+                     .when(!horizontal, |d| d.top(offset).ml(px(2. * indent)))
+@@ -661,11 +672,20 @@ impl Workspace {
+                     .when(selected, |d| {
+                         d.child(
+                             div()
+-                                // hidden, not invisible: the close button reserves no
+-                                // space, so the selected tab's activity mark lines up
+-                                // with the others.
+-                                .hidden()
+-                                .when(hover, |d| d.group_hover("side-tab", |d| d.flex()))
++                                // Overlay, not display toggle: hidden/flex
++                                // flips panic GPUI between its passes when
++                                // group-hover fires, so like the session
++                                // rows this is always laid out, absolute,
++                                // and revealed by visibility only. The
++                                // selected tab's activity mark keeps its
++                                // right edge; the button covers it while
++                                // hovered.
++                                .absolute()
++                                .top(px(4.))
++                                .right(px(2.))
++                                .bg(host_surface.blend(active_fill))
++                                .invisible()
++                                .when(hover, |d| d.group_hover("side-tab", |d| d.visible()))
+                                 .child(
+                                     small_icon_button(
+                                         SharedString::from(format!("side-tab-close-{window_id}")),
 -- 
 2.56.1
 

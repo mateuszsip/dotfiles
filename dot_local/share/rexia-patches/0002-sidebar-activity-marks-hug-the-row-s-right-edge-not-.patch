@@ -1,0 +1,46 @@
+From 61363fabc99a420ed02872f86e927a02635a11bd Mon Sep 17 00:00:00 2001
+From: Mateusz Sip <mateusz.sip@gmail.com>
+Date: Wed, 18 Nov 2026 01:05:24 +0100
+Subject: [PATCH 2/4] sidebar: activity marks hug the row's right edge, not the
+ hover actions
+
+---
+ src/ui/workspace/sidebar_tree.rs | 15 ++++++++++-----
+ 1 file changed, 10 insertions(+), 5 deletions(-)
+
+diff --git a/src/ui/workspace/sidebar_tree.rs b/src/ui/workspace/sidebar_tree.rs
+index 349269c..3161539 100644
+--- a/src/ui/workspace/sidebar_tree.rs
++++ b/src/ui/workspace/sidebar_tree.rs
+@@ -351,9 +351,11 @@ impl Workspace {
+                             // Row actions, shown while the pointer is on the row.
+                             .child(
+                                 div()
+-                                    .flex()
+-                                    .invisible()
+-                                    .when(hover, |d| d.group_hover("session-row", |d| d.visible()))
++                                    // hidden, not invisible: the actions reserve no
++                                    // space, so the activity mark hugs the row's right
++                                    // edge; hovering slides them in, shrinking the label.
++                                    .hidden()
++                                    .when(hover, |d| d.group_hover("session-row", |d| d.flex()))
+                                     .child(
+                                         small_icon_button(
+                                             SharedString::from(format!(
+@@ -659,8 +661,11 @@ impl Workspace {
+                     .when(selected, |d| {
+                         d.child(
+                             div()
+-                                .invisible()
+-                                .when(hover, |d| d.group_hover("side-tab", |d| d.visible()))
++                                // hidden, not invisible: the close button reserves no
++                                // space, so the selected tab's activity mark lines up
++                                // with the others.
++                                .hidden()
++                                .when(hover, |d| d.group_hover("side-tab", |d| d.flex()))
+                                 .child(
+                                     small_icon_button(
+                                         SharedString::from(format!("side-tab-close-{window_id}")),
+-- 
+2.56.1
+

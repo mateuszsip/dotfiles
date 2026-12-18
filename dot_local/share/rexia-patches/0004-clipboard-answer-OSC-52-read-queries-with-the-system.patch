@@ -1,0 +1,249 @@
+From 2492bae462126cdd4c6de991ea00e74926d7b97c Mon Sep 17 00:00:00 2001
+From: Mateusz Sip <mateusz.sip@gmail.com>
+Date: Fri, 18 Dec 2026 15:55:17 +0100
+Subject: [PATCH 4/4] clipboard: answer OSC 52 read queries with the system
+ clipboard
+
+---
+ src/rex/host.rs         |  9 ++++
+ src/rex/stream.rs       | 95 ++++++++++++++++++++++++++++++++++++++++-
+ src/ui/workspace/mod.rs | 33 +++++++++++++-
+ 3 files changed, 135 insertions(+), 2 deletions(-)
+
+diff --git a/src/rex/host.rs b/src/rex/host.rs
+index 43ca6e2..b628e2f 100644
+--- a/src/rex/host.rs
++++ b/src/rex/host.rs
+@@ -244,6 +244,8 @@ pub struct PaneModel {
+     pub revision: u64,
+     /// Text a program copied (OSC 52), for the UI to put on the clipboard.
+     pub clipboard: Option<String>,
++    /// A program asked to read the clipboard (an OSC 52 query), for the UI to answer.
++    pub clipboard_read: bool,
+     pub bells: u64,
+     pub exit_code: Option<i64>,
+     // Keyboard routing needs to see the transition before rendering catches up.
+@@ -346,6 +348,12 @@ impl PaneHandle {
+         self.model.lock().expect("pane model").clone()
+     }
+ 
++    /// Take whether a program asked to read the clipboard (an OSC 52 query), for
++    /// the UI to answer with the system clipboard.
++    pub fn take_clipboard_read(&self) -> bool {
++        std::mem::take(&mut self.model.lock().expect("pane model").clipboard_read)
++    }
++
+     /// Ask the stream something and wait for the answer.
+     pub async fn ask<T>(&self, build: impl FnOnce(oneshot::Sender<T>) -> PaneCommand) -> Option<T> {
+         let (reply, answer) = oneshot::channel();
+@@ -2151,6 +2159,7 @@ async fn stream(
+                         for event in terminal.take_events() {
+                             match event {
+                                 TermEvent::Clipboard(text) => publish(&|m| m.clipboard = Some(text.clone())),
++                                TermEvent::ClipboardRead => publish(&|m| m.clipboard_read = true),
+                                 TermEvent::Bell => publish(&|m| m.bells += 1),
+                                 TermEvent::ChildExited(code) => publish(&|m| m.exit_code = Some(code)),
+                                 _ => {}
+diff --git a/src/rex/stream.rs b/src/rex/stream.rs
+index 184a8c5..0fdb01f 100644
+--- a/src/rex/stream.rs
++++ b/src/rex/stream.rs
+@@ -161,8 +161,13 @@ pub enum TermEvent {
+     Bell,
+     Title(String),
+     Pwd(String),
+-    Notification { title: String, body: String },
++    Notification {
++        title: String,
++        body: String,
++    },
+     Clipboard(String),
++    /// A program asked to read the clipboard (an OSC 52 query), for the UI to answer.
++    ClipboardRead,
+     ChildExited(i64),
+ }
+ 
+@@ -226,6 +231,9 @@ pub struct TerminalState {
+     pub received: u64,
+     pub exit_code: Option<i64>,
+     events: Vec<TermEvent>,
++    /// Output tail an OSC 52 read query may be split across (see
++    /// [`TerminalState::scan_clipboard_query`]).
++    query_carry: Vec<u8>,
+     /// The selection's fixed end, in screen coordinates (scrollback included).
+     anchor: Option<(PointCoordinate, SelectMode)>,
+     local_theme: Option<TerminalTheme>,
+@@ -243,6 +251,37 @@ fn ghostty_cursor(shape: CursorShape) -> ghostty_vt::terminal::CursorStyle {
+     }
+ }
+ 
++/// The length through a query's terminator when `bytes` opens an OSC 52 read
++/// query (`ESC ] 52 ; <location> ; ?` closed by BEL or ST); `None` when they
++/// don't, or when the query may still complete in later bytes.
++fn clipboard_query_end(bytes: &[u8]) -> Option<usize> {
++    const MAX_LOCATION: usize = 8;
++    if bytes.len() < 5 || &bytes[1..5] != b"]52;" {
++        return None;
++    }
++    let mut at = 5;
++    while at < bytes.len() && bytes[at].is_ascii_alphanumeric() && at < 5 + MAX_LOCATION {
++        at += 1;
++    }
++    if at >= bytes.len() || bytes[at] != b';' {
++        return None;
++    }
++    at += 1;
++    if at >= bytes.len() || bytes[at] != b'?' {
++        return None;
++    }
++    at += 1;
++    // The terminator may still arrive in the next chunk.
++    if at >= bytes.len() {
++        return None;
++    }
++    match bytes[at] {
++        0x07 => Some(at + 1),
++        0x1b if at + 1 < bytes.len() && bytes[at + 1] == 0x5c => Some(at + 2),
++        _ => None,
++    }
++}
++
+ impl TerminalState {
+     pub fn new(nonce: u64) -> Result<Self> {
+         Ok(Self {
+@@ -265,6 +304,7 @@ impl TerminalState {
+             received: 0,
+             exit_code: None,
+             events: Vec::new(),
++            query_carry: Vec::new(),
+             anchor: None,
+             local_theme: None,
+             default_cursor: None,
+@@ -356,6 +396,7 @@ impl TerminalState {
+                 Part::Output(output) => {
+                     let terminal = self.terminal.as_mut().expect("snapshot restored");
+                     terminal.vt_write(&output);
++                    self.scan_clipboard_query(&output);
+                 }
+                 Part::Metadata(value) => self.metadata(&value)?,
+             }
+@@ -368,6 +409,32 @@ impl TerminalState {
+         Ok(())
+     }
+ 
++    /// Watch raw output for an OSC 52 read query — `ESC ] 52 ; <location> ; ?`
++    /// closed by BEL or ST — which the VT parses but never reports. The client
++    /// answers it itself. A query may arrive split across stream chunks, so the
++    /// tail of the last output is carried into the next scan.
++    fn scan_clipboard_query(&mut self, output: &[u8]) {
++        const CARRY: usize = 24;
++        let carry_len = self.query_carry.len();
++        let mut hay = std::mem::take(&mut self.query_carry);
++        hay.extend_from_slice(output);
++        let mut at = 0;
++        while let Some(offset) = hay[at..].iter().position(|&b| b == 0x1b) {
++            let start = at + offset;
++            at = start + 1;
++            let Some(end) = clipboard_query_end(&hay[start..]) else {
++                continue;
++            };
++            // Report a query once: its terminator must be inside this output.
++            if start + end > carry_len {
++                self.events.push(TermEvent::ClipboardRead);
++            }
++            at = start + end;
++        }
++        let keep = hay.len().saturating_sub(CARRY);
++        self.query_carry = hay[keep..].to_vec();
++    }
++
+     fn metadata(&mut self, value: &Value) -> Result<()> {
+         let terminal = self.terminal.as_mut().expect("snapshot restored");
+         match value["type"].as_str() {
+@@ -1518,6 +1585,32 @@ mod tests {
+         assert_eq!(state.exit_code, Some(3));
+     }
+ 
++    #[test]
++    fn osc52_read_query_is_collected() {
++        let mut state = stream_from(b"", 10, 2);
++        state.feed(b"\x1b]52;c;?\x1b\\").unwrap();
++        assert_eq!(state.take_events(), vec![TermEvent::ClipboardRead]);
++    }
++
++    #[test]
++    fn osc52_read_query_split_across_chunks_is_collected_once() {
++        let mut state = stream_from(b"", 10, 2);
++        state.feed(b"\x1b]52").unwrap();
++        state.feed(b";c;?\x07").unwrap();
++        assert_eq!(state.take_events(), vec![TermEvent::ClipboardRead]);
++        // The carried bytes don't re-report the query on later output.
++        state.feed(b"echo done\r\n").unwrap();
++        assert_eq!(state.take_events(), vec![]);
++    }
++
++    #[test]
++    fn osc52_read_query_is_not_a_clipboard_write() {
++        let mut state = stream_from(b"", 10, 2);
++        state.feed(b"\x1b]52;p;?\x1b\\").unwrap();
++        let events = state.take_events();
++        assert_eq!(events, vec![TermEvent::ClipboardRead]);
++    }
++
+     #[test]
+     fn local_theme_overrides_server_theme() {
+         let mut state = stream_from(b"x", 10, 2);
+diff --git a/src/ui/workspace/mod.rs b/src/ui/workspace/mod.rs
+index 64fac7a..66ee27b 100644
+--- a/src/ui/workspace/mod.rs
++++ b/src/ui/workspace/mod.rs
+@@ -829,7 +829,7 @@ impl Workspace {
+                 let font = self.font.clone();
+                 let key = block.clone();
+                 let pane = cx.new(|cx| {
+-                    let mut pane = TerminalPane::new(host, session, block, font, cx);
++                    let mut pane = TerminalPane::new(host, session.clone(), block, font, cx);
+                     pane.copy_on_select = copy_on_select;
+                     pane.padding = padding;
+                     pane.force_cursor = force_cursor;
+@@ -873,6 +873,37 @@ impl Workspace {
+                 self.panes.insert(key, pane);
+             }
+             let pane = &self.panes[&shown];
++            // A program asked to read the clipboard (an OSC 52 query): answer with
++            // the system clipboard, as terminals with clipboard-read support do.
++            // Answer even with no text, so a pasting program falls back instead
++            // of waiting on a timeout. Writes go the other way through
++            // pane.sync_clipboard below.
++            if pane
++                .read(cx)
++                .handle()
++                .is_some_and(|handle| handle.take_clipboard_read())
++            {
++                use base64::Engine;
++                let text = cx
++                    .read_from_clipboard()
++                    .and_then(|item| item.text())
++                    .unwrap_or_default();
++                let answer = format!(
++                    "\x1b]52;c;{}\x1b\\",
++                    base64::engine::general_purpose::STANDARD.encode(&text)
++                );
++                self.host().handle.send(HostCommand::Input {
++                    session_id: session.clone(),
++                    block_id: shown.clone(),
++                    method: "com.superlogical.terminal.write",
++                    payload: json!({
++                        "session_id": session,
++                        "block_id": shown,
++                        "args": {"data": answer},
++                    }),
++                    claim: false,
++                });
++            }
+             pane.update(cx, |pane, cx| {
+                 pane.sync_clipboard(window, cx);
+                 if pane.changed() {
+-- 
+2.56.1
+

@@ -1,7 +1,7 @@
-From f2d49b6fb4e0b4236d5c67a151bd0c16c2195f4f Mon Sep 17 00:00:00 2001
+From 1f4082a1964f0ffb1efac6aaeaca5093c4b0dbeb Mon Sep 17 00:00:00 2001
 From: Mateusz Sip <mateusz.sip@gmail.com>
 Date: Wed, 18 Nov 2026 01:05:24 +0100
-Subject: [PATCH 2/5] actions: client.host.next and client.host.previous cycle
+Subject: [PATCH 1/4] actions: client.host.next and client.host.previous cycle
  hosts
 
 ---
@@ -10,10 +10,10 @@ Subject: [PATCH 2/5] actions: client.host.next and client.host.previous cycle
  2 files changed, 27 insertions(+)
 
 diff --git a/src/ui/actions.rs b/src/ui/actions.rs
-index 10e8923..c668f22 100644
+index 95fac33..9f2163c 100644
 --- a/src/ui/actions.rs
 +++ b/src/ui/actions.rs
-@@ -325,6 +325,20 @@ pub const ACTIONS: &[ActionDef] = &[
+@@ -375,6 +375,20 @@ pub const ACTIONS: &[ActionDef] = &[
          "port forward forwarding tunnel localhost remote browser",
          []
      ),
@@ -35,10 +35,10 @@ index 10e8923..c668f22 100644
      action!(
          "client.tab.new",
 diff --git a/src/ui/workspace/actions.rs b/src/ui/workspace/actions.rs
-index 8de2d27..d3c9ff3 100644
+index 656e7bc..df7abf8 100644
 --- a/src/ui/workspace/actions.rs
 +++ b/src/ui/workspace/actions.rs
-@@ -570,6 +570,19 @@ impl Workspace {
+@@ -663,6 +663,19 @@ impl Workspace {
                  };
                  self.switch_host(next, cx);
              }

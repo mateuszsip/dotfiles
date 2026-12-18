@@ -13,7 +13,7 @@ endpoint = ""
 
 [interface]
 sidebar = true
-sidebar_width = 240.0
+sidebar_width = 239.0
 toolbar_layout = "left"
 toolbar_behavior = "always"
 vertical_side = "left"
