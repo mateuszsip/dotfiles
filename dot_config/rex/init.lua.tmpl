@@ -10,6 +10,7 @@
 --   alt+1…alt+9       go to tab N
 --   ctrl+shift+t      new tab
 --   ctrl+alt+w       close tab
+--   ctrl+alt+shift+w close window (rebound to Close Session below)
 --   ctrl+shift+s      cycle tab style (above / left / right)
 --   ctrl+shift+p      command palette (searches all actions)
 --
@@ -30,6 +31,10 @@ rex.bind("ctrl+alt+j", "session.next")
 rex.bind("ctrl+alt+;", "session.previous")
 rex.bind("ctrl+alt+down", "session.next")
 rex.bind("ctrl+alt+up", "session.previous")
+-- Close the whole session on the key that defaults to Close Window — that
+-- action stays in the ctrl+shift+p palette. session.close is upstream (not a
+-- fork patch), so no Linux gate is needed, unlike the host bindings below.
+rex.bind("ctrl+alt+shift+w", "session.close")
 {{- if eq .chezmoi.os "linux" }}
 -- client.host.next/previous exist only in rexia (fork patch 0002); the macOS
 -- Rex app reports bindings to them as unknown actions.
