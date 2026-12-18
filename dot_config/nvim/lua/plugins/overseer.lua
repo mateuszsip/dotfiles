@@ -37,6 +37,23 @@ return {
       desc = "Run Shell Command",
     },
     {
+      "<leader>Tc",
+      function()
+        local lines = vim.fn.getregion(vim.fn.getpos("v"), vim.fn.getpos("."), { type = vim.fn.mode() })
+        vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
+        local cmd = vim.trim(table.concat(lines, "\n"))
+        if cmd == "" then
+          return
+        end
+        local overseer = require("overseer")
+        local task = overseer.new_task({ cmd = cmd, name = cmd:match("[^\n]*") })
+        task:start()
+        overseer.run_action(task, "open float")
+      end,
+      mode = "x",
+      desc = "Run Selection in Shell",
+    },
+    {
       "<leader>TA",
       "<cmd>OverseerTaskAction<CR>",
       desc = "Task Action",
