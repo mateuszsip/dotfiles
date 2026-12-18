@@ -42,7 +42,7 @@ shellcheck
 starship
 syncthing
 tailscale
-tldr
+tlrc
 tmux
 tree-sitter
 tree-sitter-cli
