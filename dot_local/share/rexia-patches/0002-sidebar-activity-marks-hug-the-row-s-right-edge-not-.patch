@@ -1,7 +1,7 @@
 From 61363fabc99a420ed02872f86e927a02635a11bd Mon Sep 17 00:00:00 2001
 From: Mateusz Sip <mateusz.sip@gmail.com>
 Date: Wed, 18 Nov 2026 01:05:24 +0100
-Subject: [PATCH 2/4] sidebar: activity marks hug the row's right edge, not the
+Subject: [PATCH 2/5] sidebar: activity marks hug the row's right edge, not the
  hover actions
 
 ---

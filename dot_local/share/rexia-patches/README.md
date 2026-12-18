@@ -1,7 +1,7 @@
 # rexia local tweaks
 
 The checkout at `~/src/rexia` is a fork: **https://github.com/mateuszsip/rexia**,
-branch `local-tweaks`, four commits ahead of `hackrdotsh/rexia` (`upstream`).
+branch `local-tweaks`, five commits ahead of `hackrdotsh/rexia` (`upstream`).
 Rebased onto upstream/main of 2026-12-18 (v0.7.1 — includes PR #6,
 `com.superlogical.terminal.set_theme`, which pushes the client's theme to the
 rex server so programs see the right colors; a rex server update silently
@@ -27,7 +27,7 @@ pin matches it). Since v0.7 the renderer is gpui-pre-wgpu; upstream's nix
 runtime libraries list vulkan-loader, but the client runs fine on this
 machine's plain mesa setup without it.
 
-## The three tweaks
+## The four tweaks
 
 1. **actions** — `client.host.next` / `client.host.previous` cycle hosts;
    bound in `~/.config/rex/init.lua` to ctrl+alt+shift+j/; (and arrows).
@@ -45,6 +45,14 @@ machine's plain mesa setup without it.
    Kitty and WezTerm, any program in a streamed pane can read the clipboard
    this way; ghostty gates the same thing behind clipboard-read. (OSC 52
    *writes* go through upstream's own support now — no local patch needed.)
+4. **activity** — a child record that shows exactly what the root shows is
+   one row. opencode reports OSC 7501 as a root summary plus one child per
+   pending session, identical while a single session runs, so the Activity
+   list showed two rows for one opencode pane. The protocol says the
+   terminal decides which to show: a child matching the root's state, kind,
+   app, title and message is skipped in `row_records`; a child that says
+   something different (a blocked subagent, a finished session's Done) still
+   gets its own row.
 
 Two older tweaks were dropped in the 0.7.x rebase, both absorbed upstream:
 the active-tab fill (upstream now fills active tabs with a neutral overlay

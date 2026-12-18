@@ -1,7 +1,7 @@
 From 1f4082a1964f0ffb1efac6aaeaca5093c4b0dbeb Mon Sep 17 00:00:00 2001
 From: Mateusz Sip <mateusz.sip@gmail.com>
 Date: Wed, 18 Nov 2026 01:05:24 +0100
-Subject: [PATCH 1/4] actions: client.host.next and client.host.previous cycle
+Subject: [PATCH 1/5] actions: client.host.next and client.host.previous cycle
  hosts
 
 ---
