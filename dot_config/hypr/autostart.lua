@@ -18,9 +18,9 @@ hl.on("hyprland.start", function()
   -- applied to the window this command spawns.
   -- Rex client instead of a bare terminal on the two workspaces (launched
   -- directly, not through uwsm-app: the [workspace N silent] rule tracks the
-  -- spawned process, and rexia's wrapper execs so the PID is the client).
-  hl.exec_cmd("rexia", { workspace = "2 silent" })
-  hl.exec_cmd("rexia", { workspace = "3 silent" })
+  -- spawned process, and ~/.local/bin/rex-rune is the client binary itself).
+  hl.exec_cmd("rex-rune", { workspace = "2 silent" })
+  hl.exec_cmd("rex-rune", { workspace = "3 silent" })
 
   -- Music client: opens on ws 9 without switching to it (see the matching
   -- class rule in hyprland.lua, which keeps it there on every later launch).
