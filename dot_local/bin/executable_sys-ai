@@ -12,8 +12,9 @@
 # one extra "agent" entry until they move to the same store.
 #
 # A CodeCompanion entry carries the nvim server socket and chat buffer, so a
-# jump can focus the right window and switch that server to the chat. A parked
-# (headless) server gets a fresh UI in a terminal instead.
+# jump can focus the right window and switch that server to the chat. A session
+# inside a Rex pane is focused through its REX_BLOCK instead of the pid tree;
+# a parked (headless) server gets a fresh UI in a terminal.
 
 set -uo pipefail
 
@@ -87,6 +88,19 @@ for _ in range(24):
 PY
 }
 
+# Focus a Hyprland window by address (Lua dispatcher, no legacy shim).
+focus_window() {
+  hyprctl eval "hl.dispatch(hl.dsp.focus({ window = hl.get_window(\"address:$1\") }))" >/dev/null 2>&1
+}
+
+# $REX_BLOCK of a process, when it runs inside a Rex terminal.
+rex_block_of_pid() {
+  local pid=${1:-} block
+  [[ -n $pid && -r /proc/$pid/environ ]] || return 1
+  block=$(tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null | sed -n 's/^REX_BLOCK=//p' | head -n1)
+  [[ -n $block ]] && printf '%s\n' "$block"
+}
+
 # window_for_sock <socket> [server-pid] -> "workspace<TAB>address"
 # Prefers the UI on the active workspace when more than one is attached. The
 # server pid covers a plain TUI (the editor process is in the terminal's
@@ -115,8 +129,70 @@ window_for_sock() {
   return 0
 }
 
+# The Rex block hosting a nvim session: the attached UI's block first (a
+# detached `nv` server keeps the block it was started in), then the server's
+# own, then the block recorded in the session entry.
+rex_block_for() { # sock server_pid stored
+  local sock=$1 server_pid=${2:-} stored=${3:-} pid block
+  while read -r pid; do
+    [[ -n $pid ]] || continue
+    if block=$(rex_block_of_pid "$pid"); then
+      printf '%s\n' "$block"
+      return 0
+    fi
+  done < <(pgrep -f -- "nvim --server $sock --remote-ui" 2>/dev/null)
+  if block=$(rex_block_of_pid "$server_pid"); then
+    printf '%s\n' "$block"
+    return 0
+  fi
+  [[ -n $stored ]] && printf '%s\n' "$stored"
+}
+
+# Focus a Rex block, switching the app to its session/window and focusing the
+# Rex client's Hyprland window. Inside Rex the process tree reaches the rex
+# server rather than the client window, so the pid lookup above finds nothing.
+rex_focus() { # block
+  local block=$1 session window client pid line addr rex_json shown=0
+  command -v rex >/dev/null 2>&1 || return 1
+  session=$(rex api call target.resolve \
+    "$(jq -cn --arg b "$block" '{kinds:["session"],queries:[$b]}')" 2>/dev/null |
+    jq -r '.results[0].target.session_id // empty') || session=""
+  [[ -n $session ]] || return 1
+  rex focus "$block" >/dev/null 2>&1 || return 1
+  window=$(rex api call target.resolve \
+    "$(jq -cn --arg b "$block" --arg s "$session" \
+      '{kinds:["block"],queries:[$b],scope:{session:$s}}')" 2>/dev/null |
+    jq -r '.results[0].target.window_id // empty') || window=""
+  rex_json=$(rex client list --json 2>/dev/null) || rex_json=""
+  while read -r client; do
+    [[ -n $client ]] || continue
+    shown=1
+    # Best-effort: Rex Rune only honours session.select when remote control is
+    # enabled for this host; focusing the block and Hyprland window still works
+    # without it.
+    if [[ -n $window ]]; then
+      rex -C "$client" 'do' session.select --args \
+        "$(jq -cn --arg s "$session" --arg w "$window" '{session_id:$s,window_id:$w}')" \
+        >/dev/null 2>&1
+    else
+      rex -C "$client" 'do' session.select --args \
+        "$(jq -cn --arg s "$session" '{session_id:$s}')" >/dev/null 2>&1
+    fi
+    while read -r pid; do
+      [[ -n $pid ]] || continue
+      line=$(client_for_pid "$pid" 2>/dev/null) || continue
+      addr=${line#*$'\t'}
+      [[ $addr != "$line" ]] && focus_window "$addr"
+    done < <(jq -r --arg c "$client" \
+      '.clients[] | select(.client_id == $c) | .principal.pid // empty' <<<"$rex_json")
+  done < <(jq -r --arg s "$session" \
+    '.clients[] | select(.info.kind == "app" and ((.session_ids // []) | index($s))) | .client_id' \
+    <<<"$rex_json")
+  ((shown == 1))
+}
+
 jump_cc() {
-  local sock=$1 buf=$2 server_pid=$3 out addr
+  local sock=$1 buf=$2 server_pid=$3 rex=${4:-} out addr block focused=0
   # never interpolate an unvalidated buffer number into a Vim expression
   [[ $buf =~ ^[0-9]+$ ]] || return 1
   out=$(window_for_sock "$sock" "$server_pid") || out=""
@@ -126,7 +202,10 @@ jump_cc() {
     [[ $addr == "$out" ]] && addr=""
   fi
   if [[ -n $addr ]]; then
-    hyprctl eval "hl.dispatch(hl.dsp.focus({ window = hl.get_window(\"address:$addr\") }))" >/dev/null 2>&1
+    focus_window "$addr"
+    focused=1
+  elif block=$(rex_block_for "$sock" "$server_pid" "$rex") && rex_focus "$block"; then
+    focused=1
   fi
   # Buffer selection is server state, so this works before the UI is attached
   # (and the UI then opens on the chat). --headless keeps this client from
@@ -134,7 +213,7 @@ jump_cc() {
   [[ -n $sock && -n $buf ]] &&
     nvim --headless --server "$sock" --remote-expr \
       "luaeval('require(\"utils.cc_notify\").focus(_A)', $buf)" >/dev/null 2>&1
-  if [[ -z $addr && -n $sock ]]; then
+  if ((focused == 0)) && [[ -n $sock ]]; then
     # Parked session: bring a UI to the current workspace.
     setsid sys-launch tui nvim --server "$sock" --remote-ui >/dev/null 2>&1 &
   fi
@@ -152,7 +231,7 @@ jump_agent() {
 }
 
 jump_file() {
-  local f=$1 tool sock buf pid
+  local f=$1 tool sock buf pid rex
   local -a fields=()
   if [[ $f == "$legacy_file" ]]; then
     jump_agent
@@ -162,15 +241,17 @@ jump_file() {
       (.tool // "ai"),
       (.sock // ""),
       ((.buf // 0) | tostring),
-      ((.pid // 0) | tostring)
+      ((.pid // 0) | tostring),
+      (.rex // "")
     ][]' "$f" 2>/dev/null)
   ((${#fields[@]} >= 4)) || return
   tool=${fields[0]}
   sock=${fields[1]}
   buf=${fields[2]}
   pid=${fields[3]}
+  rex=${fields[4]:-}
   case $tool in
-  codecompanion) jump_cc "$sock" "$buf" "$pid" ;;
+  codecompanion) jump_cc "$sock" "$buf" "$pid" "$rex" ;;
   *) jump_agent ;;
   esac
 }

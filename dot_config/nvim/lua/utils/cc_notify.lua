@@ -107,6 +107,10 @@ local function write(bufnr, status, detail)
     -- without --listen on 0.12, where every instance has a default server)
     sock = vim.v.servername or "",
     pid = vim.fn.getpid(),
+    -- the Rex terminal block hosting nvim: inside Rex the process tree reaches
+    -- the rex server rather than the client's Hyprland window, so sys-ai needs
+    -- the block id to focus the session instead of opening a new terminal
+    rex = vim.env.REX_BLOCK or "",
     ts = os.time(),
   }
 
