@@ -1,7 +1,13 @@
 add_newline = true
 command_timeout = 200
-format = "[$directory$git_branch$git_status]($style)$character"
+format = "$hostname[$directory$git_branch$git_status]($style)$character"
 right_format = "$cmd_duration$shell"
+
+[hostname]
+ssh_only = false
+trim_at = "."
+style = "dimmed cyan"
+format = "[$hostname]($style) "
 
 [character]
 error_symbol = "[✗](bold cyan)"
