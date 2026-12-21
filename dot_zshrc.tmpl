@@ -1,6 +1,14 @@
 # ~/.zshrc — interactive zsh config, ported from nushell's config.nu.
 # Environment shared with non-interactive zsh (PATH, tokens, hyprland
 # signature) lives in ~/.zshenv, which every zsh sources.
+{{- if eq .chezmoi.os "darwin" }}
+
+# macOS login shells run /etc/zprofile's path_helper *after* ~/.zshenv,
+# pushing /usr/bin ahead of /opt/homebrew/bin — so Apple's python3 (3.9)
+# shadowed brew's and mason could not install sqlfluff (needs >=3.10).
+# Re-prepend here; `typeset -U path` (zshenv) drops the later duplicate.
+path=(/opt/homebrew/bin $path)
+{{- end }}
 
 # GitHub MCP servers (claude-code github plugin, opencode) read this var.
 # nvim and MCP servers inherit it from the interactive shell they are
