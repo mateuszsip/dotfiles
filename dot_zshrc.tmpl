@@ -32,6 +32,25 @@ HISTSIZE=50000
 SAVEHIST=50000
 bindkey -e                   # emacs keymap (atuin owns Up once initialised)
 
+# Keybindings — zsh does not read /etc/inputrc or bind special keys by default.
+# Explicit normal + application mode sequences avoid terminfo/smkx mismatches
+# across Ghostty, Rex, SSH, tmux, and macOS terminals.
+bindkey '\e[H'    beginning-of-line   # Home (normal mode)
+bindkey '\eOH'    beginning-of-line   # Home (application mode)
+bindkey '\e[1~'   beginning-of-line   # Home (VT/tmux/legacy)
+bindkey '\e[7~'   beginning-of-line   # Home (rxvt)
+bindkey '\e[F'    end-of-line         # End (normal mode)
+bindkey '\eOF'    end-of-line         # End (application mode)
+bindkey '\e[4~'   end-of-line         # End (VT/tmux/legacy)
+bindkey '\e[8~'   end-of-line         # End (rxvt)
+bindkey '\e[3~'   delete-char         # Delete
+bindkey '\e[3;5~' kill-word           # Ctrl+Delete
+bindkey '\e[1;5D' backward-word       # Ctrl+Left
+bindkey '\e[1;5C' forward-word        # Ctrl+Right
+bindkey '\e[1;3D' backward-word       # Alt+Left
+bindkey '\e[1;3C' forward-word        # Alt+Right
+bindkey '\e[Z'    reverse-menu-complete # Shift+Tab
+
 # --- aliases (git/bat/eza/chezmoi sets + n/files/ll) -------------------------
 source "$HOME/.config/zsh/aliases.zsh"
 {{ if and (hasKey . "work_machine") .work_machine -}}

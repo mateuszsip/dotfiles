@@ -4,7 +4,7 @@ format = "$hostname[$directory$git_branch$git_status]($style)$character"
 right_format = "$cmd_duration$shell"
 
 [hostname]
-ssh_only = false
+ssh_only = true
 trim_at = "."
 style = "dimmed cyan"
 format = "[$hostname]($style) "
