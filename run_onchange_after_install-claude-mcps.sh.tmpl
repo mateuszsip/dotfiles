@@ -1,27 +1,52 @@
-{{- $work := false }}
-{{- if hasKey . "work_machine" }}{{ $work = .work_machine }}{{ end }}
-{{- if $work -}}
 #!/bin/bash
-# User-scoped Claude Code MCP servers (live in ~/.claude.json, which chezmoi
-# can't manage). Edit the list; chezmoi re-runs on change. Existing entries
-# are left alone, so OAuth sessions survive.
+# Sync Claude Code user-scoped MCP servers (~/.claude.json, which chezmoi can't
+# manage as a file) from the canonical list in .chezmoidata/mcp.yaml. The
+# rendered list below makes chezmoi re-run this when the list changes.
+#
+# Only servers this script added are touched: unchanged entries are left alone
+# (OAuth sessions survive), changed ones are re-added, and ones dropped from
+# the list are removed. Servers added by hand are never touched.
 set -eufo pipefail
-
-servers=(
-  "trellis-uk https://mcp.cf.zable.ai/mcp"
-)
 
 if ! command -v claude &>/dev/null; then
   echo "claude not installed, skipping MCP servers."
   exit 0
 fi
 
-for entry in "${servers[@]}"; do
-  read -r name url <<<"$entry"
-  if claude mcp get "$name" &>/dev/null; then
-    echo "MCP server $name already configured."
-  else
-    claude mcp add --scope=user --transport=http "$name" "$url"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/chezmoi"
+state="$state_dir/claude-mcps"
+mkdir -p "$state_dir"
+
+desired=$(cat <<'JSON'
+{{ includeTemplate "mcp-servers-standard" (dict "client" "claude" "data" .) }}
+JSON
+)
+
+current_of() {
+  jq -cS --arg n "$1" '.mcpServers[$n] // empty' "$HOME/.claude.json" 2>/dev/null || true
+}
+
+for name in $(jq -r 'keys[]' <<<"$desired"); do
+  want=$(jq -cS --arg n "$name" '.[$n]' <<<"$desired")
+  have=$(current_of "$name")
+  # Compare only the keys we set — Claude may add defaults (e.g. "env": {}).
+  have_cmp=$([[ -n "$have" ]] && jq -cS --argjson w "$want" 'with_entries(select(.key as $k | $w | has($k)))' <<<"$have" || true)
+  if [[ "$have_cmp" == "$want" ]]; then
+    echo "MCP server $name up to date."
+    continue
   fi
+  [[ -n "$have" ]] && claude mcp remove --scope=user "$name" >/dev/null
+  claude mcp add-json --scope=user "$name" "$want"
 done
-{{- end }}
+
+# Remove servers we previously managed that are no longer in the list.
+if [[ -f "$state" ]]; then
+  while read -r name; do
+    [[ -z "$name" ]] && continue
+    if ! jq -e --arg n "$name" 'has($n)' <<<"$desired" >/dev/null && [[ -n "$(current_of "$name")" ]]; then
+      claude mcp remove --scope=user "$name"
+    fi
+  done <"$state"
+fi
+
+jq -r 'keys[]' <<<"$desired" >"$state"

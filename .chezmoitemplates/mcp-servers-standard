@@ -1,0 +1,18 @@
+{{- /*
+  The canonical list for one client, converted to the de-facto standard
+  `mcpServers` entry shape (Claude Code, .mcp.json, pi, Cursor, ...).
+  Usage: {{ includeTemplate "mcp-servers-standard" (dict "client" "pi" "data" .) }}
+*/ -}}
+{{- $servers := includeTemplate "mcp-servers" . | fromJson }}
+{{- $out := dict }}
+{{- range $name, $s := $servers }}
+{{-   $e := dict }}
+{{-   if hasKey $s "url" }}
+{{-     $e = dict "type" "http" "url" $s.url }}
+{{-     if hasKey $s "bearer_env" }}{{ $_ := set $e "headers" (dict "Authorization" (printf "Bearer ${%s}" $s.bearer_env)) }}{{ end }}
+{{-   else }}
+{{-     $e = dict "type" "stdio" "command" (first $s.command) "args" (rest $s.command) }}
+{{-   end }}
+{{-   $_ := set $out $name $e }}
+{{- end }}
+{{- toJson $out }}

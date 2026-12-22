@@ -1,0 +1,11 @@
+-- Rendered by chezmoi from .chezmoidata/mcp.yaml; do not edit the deployed file.
+-- codecompanion MCP servers (stdio only): servers listing `codecompanion` in
+-- `clients`, using their `stdio` command when they are remote elsewhere.
+{{- $servers := includeTemplate "mcp-servers" (dict "client" "codecompanion" "data" .) | fromJson }}
+{{- $out := dict }}
+{{- range $name, $s := $servers }}
+{{-   if hasKey $s "stdio" }}{{ $_ := set $out $name (dict "cmd" $s.stdio.command) }}
+{{-   else if hasKey $s "command" }}{{ $_ := set $out $name (dict "cmd" $s.command) }}
+{{-   end }}
+{{- end }}
+return vim.json.decode([==[{{ toJson $out }}]==])

@@ -11,14 +11,14 @@ local is_work = has_machine and machine.work == true
 -- opencode is installed everywhere, so gate on the flag rather than PATH alone
 local chat_adapter = (not is_work and vim.fn.executable("opencode") == 1) and "opencode" or "claude_code"
 
--- MCP servers (stdio only).
-local mcp_servers = {
-  github = {
-    cmd = { "docker", "run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server" },
-    -- no `env` here: ACP adapters receive it raw (the `cmd:` prefix isn't resolved), so the
-    -- token is inherited from the shell instead (zsh exports it from `gh auth token`)
-  },
-}
+-- MCP servers (stdio only), rendered by chezmoi from .chezmoidata/mcp.yaml (opt in
+-- with `clients: [..., codecompanion]`); absent until `chezmoi apply`.
+-- No `env` in entries: ACP adapters receive it raw (the `cmd:` prefix isn't resolved), so
+-- tokens are inherited from the shell instead (zsh exports them, e.g. from `gh auth token`).
+local has_mcp, mcp_servers = pcall(require, "mcp_servers")
+if not has_mcp then
+  mcp_servers = {}
+end
 
 return {
   {

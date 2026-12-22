@@ -1,0 +1,54 @@
+# Canonical MCP server list — the single source of truth for every agent tool.
+#
+# Rendered on `chezmoi apply` into:
+#   claude         ~/.claude.json (user scope), via run_onchange_after_install-claude-mcps.sh.tmpl
+#   opencode       ~/.config/opencode/opencode.json
+#   pi             ~/.config/mcp/mcp.json (standard shared file; pi-mcp-adapter reads it)
+#   codecompanion  ~/.config/nvim/lua/mcp_servers.lua (stdio only, opt-in via `clients`)
+#
+# Filtering logic lives in .chezmoitemplates/mcp-servers.
+#
+# Per-server keys:
+#   url          remote (streamable HTTP) server            } exactly one
+#   command      local stdio server, argv list ("~/" ok)    }
+#   bearer_env   env var holding a bearer token -> `Authorization: Bearer $VAR`
+#   oauth        false = never attempt OAuth (opencode only; others ignore it)
+#   stdio        { command: [...] } stdio alternative for stdio-only clients
+#   machines     work | personal (omit = every machine; from the work_machine flag)
+#   clients      allowlist of clients (omit = default_clients)
+mcp:
+  default_clients: [claude, opencode, pi]
+  servers:
+    trellis-uk:
+      url: https://mcp.cf.zable.ai/mcp
+      machines: work
+
+    github:
+      url: https://api.githubcopilot.com/mcp/
+      bearer_env: GITHUB_PERSONAL_ACCESS_TOKEN
+      stdio:
+        command: [docker, run, -i, --rm, -e, GITHUB_PERSONAL_ACCESS_TOKEN, ghcr.io/github/github-mcp-server]
+      # claude gets GitHub from the github@claude-plugins-official plugin
+      clients: [opencode, pi, codecompanion]
+
+    home-assistant:
+      url: http://mcp.smart.local.sipex.cloud/mcp
+      machines: personal
+
+    unifi-network:
+      url: http://192.168.1.51:3000/mcp
+      bearer_env: UNIFI_MCP_TOKEN
+      oauth: false
+      machines: personal
+
+    unifi-protect:
+      url: http://192.168.1.51:3001/mcp
+      bearer_env: UNIFI_MCP_TOKEN
+      oauth: false
+      machines: personal
+
+    ripwire:
+      command: [~/.local/bin/ripwire, --mcp]
+
+    zen-mcp:
+      command: [mise, x, --, zen-mcp, serve]

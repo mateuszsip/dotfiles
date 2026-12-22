@@ -1,0 +1,3 @@
+{{- /* Generated from .chezmoidata/mcp.yaml — edit the list there, not the deployed file. */ -}}
+{{- $servers := includeTemplate "mcp-servers-standard" (dict "client" "pi" "data" .) | fromJson -}}
+{{ dict "mcpServers" $servers | toPrettyJson }}

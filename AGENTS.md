@@ -96,6 +96,16 @@ by `run_onchange_install-packages.sh.tmpl`. The script embeds a
 `sha256sum` of each list in a comment, so editing a list re-triggers install
 on next `chezmoi apply`. Just edit the `.txt` — no other step needed.
 
+## MCP servers
+
+`.chezmoidata/mcp.yaml` is the **single** MCP server list for every agent tool
+(schema documented at the top of the file). Add/remove servers there only; on
+`chezmoi apply` it renders through `.chezmoitemplates/mcp-servers` (filter by
+client + `work_machine`) into opencode.json, `~/.config/mcp/mcp.json` (pi),
+`~/.config/nvim/lua/mcp_servers.lua` (codecompanion, stdio, opt-in) and Claude
+Code's `~/.claude.json` via `run_onchange_after_install-claude-mcps.sh.tmpl`
+(reconciles only servers it manages). Don't hand-edit MCP blocks in those files.
+
 ## Workflow
 
 **A) Edit deployed, sync back (existing files):**

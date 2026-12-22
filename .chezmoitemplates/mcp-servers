@@ -1,0 +1,32 @@
+{{- /*
+  Filters .chezmoidata/mcp.yaml for one client on this machine and prints
+  the result as JSON (name -> server). "~/" in commands is expanded.
+  Usage: {{ $servers := includeTemplate "mcp-servers" (dict "client" "opencode" "data" .) | fromJson }}
+*/ -}}
+{{- $client := .client }}
+{{- $data := .data }}
+{{- $home := printf "%s/" $data.chezmoi.homeDir }}
+{{- $work := false }}
+{{- if hasKey $data "work_machine" }}{{ $work = $data.work_machine }}{{ end }}
+{{- $machine := ternary "work" "personal" $work }}
+{{- $out := dict }}
+{{- range $name, $s := $data.mcp.servers }}
+{{-   $ok := true }}
+{{-   if hasKey $s "machines" }}{{ $ok = eq $s.machines $machine }}{{ end }}
+{{-   $clients := $data.mcp.default_clients }}
+{{-   if hasKey $s "clients" }}{{ $clients = $s.clients }}{{ end }}
+{{-   if not (has $client $clients) }}{{ $ok = false }}{{ end }}
+{{-   if $ok }}
+{{-     $srv := deepCopy $s }}
+{{-     if hasKey $s "command" }}
+{{-       $cmd := list }}{{ range $s.command }}{{ $cmd = append $cmd (regexReplaceAll "^~/" . $home) }}{{ end }}
+{{-       $_ := set $srv "command" $cmd }}
+{{-     end }}
+{{-     if hasKey $s "stdio" }}
+{{-       $cmd := list }}{{ range $s.stdio.command }}{{ $cmd = append $cmd (regexReplaceAll "^~/" . $home) }}{{ end }}
+{{-       $_ := set $srv "stdio" (dict "command" $cmd) }}
+{{-     end }}
+{{-     $_ := set $out $name $srv }}
+{{-   end }}
+{{- end }}
+{{- toJson $out }}
